@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { APIProvider, Map as GoogleMap, useMap } from "@vis.gl/react-google-maps";
+import { ExportButtons } from "@/components/map/ExportButtons";
 import { MapBoundsController } from "@/components/map/MapBoundsController";
 import { MapFilters } from "@/components/map/MapFilters";
 import { PlaceInfoWindow } from "@/components/map/PlaceInfoWindow";
@@ -144,6 +145,9 @@ export function SharedMapView() {
           activeCategories={activeCategories}
           onToggleCategory={toggleCategory}
         />
+        <div className="flex justify-end border-b bg-background p-2">
+          <ExportButtons trip={trip} members={members} places={onMapPlaces} />
+        </div>
         <div className="h-[70vh] w-full">
           <GoogleMap
             mapId={GOOGLE_MAP_ID}
