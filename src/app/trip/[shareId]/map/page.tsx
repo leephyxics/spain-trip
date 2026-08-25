@@ -1,5 +1,5 @@
-import { ComingSoon } from "@/components/common/ComingSoon";
+import { SharedMapView } from "@/components/map/SharedMapView";
 
 export default function MapPage() {
-  return <ComingSoon label="지도" />;
+  return <SharedMapView />;
 }
