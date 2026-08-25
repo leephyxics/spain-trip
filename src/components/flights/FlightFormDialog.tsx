@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -85,12 +85,14 @@ export function FlightFormDialog({
   );
   const [saving, setSaving] = useState(false);
 
-  function resetTo(open: boolean) {
-    if (open) {
-      setForm(flight ? toFormState(flight) : emptyForm(defaultDirection));
-    }
-    onOpenChange(open);
-  }
+  useEffect(() => {
+    // This dialog stays mounted the whole time (only its `open` prop
+    // toggles), so the lazy useState initializer above only ever runs
+    // once — reset the form here whenever a fresh open is requested,
+    // otherwise a second "add"/"edit" reuses stale data from the first.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing local form state to the open/flight/defaultDirection props on open, not a render-time fetch
+    if (open) setForm(flight ? toFormState(flight) : emptyForm(defaultDirection));
+  }, [open, flight, defaultDirection]);
 
   function set<K extends keyof FlightInput>(key: K, value: FlightInput[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -110,7 +112,7 @@ export function FlightFormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={resetTo}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{flight ? "항공편 수정" : "항공편 추가"}</DialogTitle>

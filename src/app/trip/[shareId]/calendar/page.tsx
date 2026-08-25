@@ -1,5 +1,5 @@
-import { ComingSoon } from "@/components/common/ComingSoon";
+import { CalendarView } from "@/components/calendar/CalendarView";
 
 export default function CalendarPage() {
-  return <ComingSoon label="캘린더" />;
+  return <CalendarView />;
 }
