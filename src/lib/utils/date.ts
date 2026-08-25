@@ -40,3 +40,46 @@ export function dDayLabel(targetIsoDate: string | null): string | null {
   if (diffDays > 0) return `D-${diffDays}`;
   return `D+${Math.abs(diffDays)}`;
 }
+
+/**
+ * Same as {@link dDayLabel}, but takes a full ISO datetime (e.g. a
+ * flight's `dep_at`) instead of a bare date, using the viewer's local
+ * calendar day.
+ */
+export function dDayLabelFromDateTime(isoDateTime: string | null): string | null {
+  if (!isoDateTime) return null;
+  const d = new Date(isoDateTime);
+  if (Number.isNaN(d.getTime())) return null;
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return dDayLabel(`${y}-${m}-${day}`);
+}
+
+/** Formats an ISO datetime for display, e.g. { date: "10월 1일 (목)", time: "14:30" }. */
+export function formatDateTimeParts(
+  isoDateTime: string | null
+): { date: string; time: string } | null {
+  if (!isoDateTime) return null;
+  const d = new Date(isoDateTime);
+  if (Number.isNaN(d.getTime())) return null;
+  return {
+    date: d.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" }),
+    time: d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false }),
+  };
+}
+
+/** Formats the duration between two ISO datetimes as e.g. "13시간 20분". Returns null if either is missing/invalid. */
+export function formatDuration(depIso: string | null, arrIso: string | null): string | null {
+  if (!depIso || !arrIso) return null;
+  const dep = new Date(depIso).getTime();
+  const arr = new Date(arrIso).getTime();
+  if (Number.isNaN(dep) || Number.isNaN(arr) || arr < dep) return null;
+
+  const totalMinutes = Math.round((arr - dep) / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours === 0) return `${minutes}분`;
+  if (minutes === 0) return `${hours}시간`;
+  return `${hours}시간 ${minutes}분`;
+}

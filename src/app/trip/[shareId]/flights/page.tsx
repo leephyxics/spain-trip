@@ -1,5 +1,5 @@
-import { ComingSoon } from "@/components/common/ComingSoon";
+import { FlightsView } from "@/components/flights/FlightsView";
 
 export default function FlightsPage() {
-  return <ComingSoon label="비행기" />;
+  return <FlightsView />;
 }
