@@ -1,9 +1,9 @@
-import { MemberWishlistPlaceholder } from "@/components/members/MemberWishlistPlaceholder";
+import { MemberWishlistView } from "@/components/wishlist/MemberWishlistView";
 
 // Next.js 16: `params` is always async now.
 export default async function MemberWishlistPage(props: {
   params: Promise<{ shareId: string; memberId: string }>;
 }) {
   const { memberId } = await props.params;
-  return <MemberWishlistPlaceholder memberId={memberId} />;
+  return <MemberWishlistView memberId={memberId} />;
 }

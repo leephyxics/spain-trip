@@ -42,6 +42,12 @@ export interface Place {
   memo: string | null;
   on_map: boolean;
   visited: boolean;
+  /**
+   * A Google Photo URI captured at the moment the place was added (via
+   * Place.photos[0].getURI()). It embeds the Maps API key and is not
+   * guaranteed to stay valid forever — render with an onError fallback.
+   */
+  photo_url: string | null;
   created_at: string;
   updated_at: string;
 }
