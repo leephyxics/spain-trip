@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { useTripBroadcast } from "@/lib/hooks/useTripBroadcast";
 import type { Trip } from "@/types";
 
 interface UseTripResult {
@@ -22,27 +23,29 @@ export function useTrip(shareId: string): UseTripResult {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<"not_found" | "unknown" | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  // Shared by the loading-flagged initial fetch and the silent realtime
+  // resync below, so a remote change (someone else renaming the trip)
+  // doesn't flash a loading skeleton or the not-found/error screen.
+  const fetchTrip = useCallback(async (): Promise<{ ok: boolean; notFound: boolean }> => {
     const { data, error: rpcError } = await supabase
       .rpc("get_trip_by_share_id", { p_share_id: shareId })
       .maybeSingle();
-
-    if (rpcError) {
-      setError("unknown");
-      setLoading(false);
-      return;
-    }
-    if (!data) {
-      setError("not_found");
-      setTrip(null);
-      setLoading(false);
-      return;
-    }
+    if (rpcError) return { ok: false, notFound: false };
+    if (!data) return { ok: false, notFound: true };
     setTrip(data as Trip);
-    setLoading(false);
+    return { ok: true, notFound: false };
   }, [shareId]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const result = await fetchTrip();
+    if (!result.ok) {
+      setError(result.notFound ? "not_found" : "unknown");
+      if (result.notFound) setTrip(null);
+    }
+    setLoading(false);
+  }, [fetchTrip]);
 
   useEffect(() => {
     // Fetch-on-mount: `load` sets state after an awaited network call, not
@@ -51,6 +54,10 @@ export function useTrip(shareId: string): UseTripResult {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
+
+  // Topic is keyed by trip id, which isn't known until the fetch above
+  // resolves — useTripBroadcast no-ops until then (see its own guard).
+  useTripBroadcast(trip?.id ?? "", "trips", fetchTrip);
 
   const updateTrip = useCallback(
     async (input: {

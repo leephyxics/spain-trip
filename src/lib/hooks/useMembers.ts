@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { useTripBroadcast } from "@/lib/hooks/useTripBroadcast";
 import { MEMBER_COLOR_PALETTE, type Member } from "@/types";
 
 interface UseMembersResult {
@@ -27,25 +28,31 @@ export function useMembers(tripId: string): UseMembersResult {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(false);
+  // Shared by the loading-flagged initial fetch and the silent realtime
+  // resync below, so a remote change doesn't flash a loading skeleton.
+  const fetchMembers = useCallback(async () => {
     const { data, error: rpcError } = await supabase.rpc("list_members", {
       p_trip_id: tripId,
     });
-    if (rpcError) {
-      setError(true);
-      setLoading(false);
-      return;
-    }
+    if (rpcError) return false;
     setMembers((data ?? []) as Member[]);
-    setLoading(false);
+    return true;
   }, [tripId]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(false);
+    const ok = await fetchMembers();
+    if (!ok) setError(true);
+    setLoading(false);
+  }, [fetchMembers]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount, see useTrip for rationale
     load();
   }, [load]);
+
+  useTripBroadcast(tripId, "members", fetchMembers);
 
   const addMember = useCallback(
     async (name: string) => {

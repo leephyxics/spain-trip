@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { useTripBroadcast } from "@/lib/hooks/useTripBroadcast";
 import type { Flight, FlightDirection } from "@/types";
 
 export interface FlightInput {
@@ -32,25 +33,31 @@ export function useFlights(tripId: string): UseFlightsResult {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(false);
+  // Shared by the loading-flagged initial fetch and the silent realtime
+  // resync below, so a remote change doesn't flash a loading skeleton.
+  const fetchFlights = useCallback(async () => {
     const { data, error: rpcError } = await supabase.rpc("list_flights", {
       p_trip_id: tripId,
     });
-    if (rpcError) {
-      setError(true);
-      setLoading(false);
-      return;
-    }
+    if (rpcError) return false;
     setFlights((data ?? []) as Flight[]);
-    setLoading(false);
+    return true;
   }, [tripId]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(false);
+    const ok = await fetchFlights();
+    if (!ok) setError(true);
+    setLoading(false);
+  }, [fetchFlights]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount, see useTrip for rationale
     load();
   }, [load]);
+
+  useTripBroadcast(tripId, "flights", fetchFlights);
 
   const addFlight = useCallback(
     async (input: FlightInput) => {
